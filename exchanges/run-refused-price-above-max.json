@@ -33,7 +33,7 @@
         "body": {
           "error": {
             "code": "price_above_max",
-            "message": "This run costs 3.1 Ƀ, more than the max_price you sent. Nothing was charged. Check the price (GET /v1/widgets/{id}), then press again with a higher max_price or none.",
+            "message": "This run costs 3.1 Byssium, more than the max_price you sent. Nothing was charged. Check the price (GET /v1/widgets/{id}), then press again with a higher max_price or none.",
             "doc_url": "https://abysshub.com/documentation/api#price_above_max",
             "price": 3.1
           },

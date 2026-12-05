@@ -29,7 +29,7 @@
         "body": {
           "error": {
             "code": "insufficient_funds",
-            "message": "Your Available Byssium is 0.3 Ƀ short of this run's price. Top up your wallet, then press again.",
+            "message": "Your Available Byssium is 0.3 Byssium short of this run's price. Top up your wallet, then press again.",
             "doc_url": "https://abysshub.com/documentation/api#insufficient_funds",
             "shortfall": 0.3
           },

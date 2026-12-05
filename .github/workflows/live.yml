@@ -4,7 +4,7 @@
 # (live/live.mjs, live/live.py). The contract is checked against what dev serves.
 #
 # It costs dev Byssium only. The ABYSS_DEV_API_KEY secret is a dev key on a test account,
-# with a Spend Cap of 25 Ƀ a month. The probe is free, and the Call Price is 0.1 Ƀ after the
+# with a Spend Cap of 25 Byssium a month. The probe is free, and the Call Price is 0.1 Byssium after the
 # first 100 calls a month. ABYSS_BASE_URL is fixed to dev, so nothing here can reach prod.
 #
 # The probe is the Actions variable ABYSS_PROBE_WIDGET (widget_<id>). It is live/widget,

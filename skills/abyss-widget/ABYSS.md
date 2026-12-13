@@ -50,7 +50,7 @@ On the website, a Creator's runs of their own Widget cost nothing, and so does a
   - one to five **tags**, the lower-case words a person would search for;
   - a **description** of one or two sentences: what one run takes and what it hands back (for a Port, the Done List's "What one run does");
   - the **price**, 0 unless the Creator names one.
-- **A thumbnail**: a PNG or JPEG of at most 5 MB, made from the real result of the Test Run's input as your local run produced it: the chart it drew, the first page of the document it wrote, or its Result set out as a plain card. The Creator may have one of their own instead. It goes at `<widget>/thumbnail.png` for the command, which never uploads it, and in `port/` for the website, which would.
+- **A cover** (the listing calls it the thumbnail): a PNG or JPEG of 1600 × 1000 px and at most 5 MB. It is a picture made for this one Widget, which tells a stranger in one second what the Widget would do for them. It is not the output made small: no crop of the report, no table, no Result set out as a card. Make it as [COVER.md](COVER.md) says, and show it to the Creator before you publish. The Creator may have one of their own instead. It goes at `<widget>/thumbnail.png` for the command, which never uploads it, and in `port/` for the website, which would.
 
 ## 3. With the command
 

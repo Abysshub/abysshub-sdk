@@ -36,16 +36,19 @@ Read the original end to end, then decide whether it ports. **Only a tool shaped
 
 ## 2. Cases
 
-A Case is one recorded use of the original: the inputs it was given, and what it produced. Ask the Creator for a few ordinary ones (three to five, covering the shapes of input they really get) and at least one that should fail cleanly (the wrong kind of file, a missing column). Then add your own where theirs leave a gap, so that every kind of answer the tool gives (each label it can return, each way it fails) has a Case; say "made up" in its Done List row, for the Creator to accept. A sample that ships with the tool counts as a Case.
+A Case is one recorded use of the original: the inputs it was given, and what it produced. Ask the Creator for a few ordinary ones (three to five, covering the shapes of input they really get) and at least one that should fail cleanly (the wrong kind of file, a missing column). Then add your own where theirs leave a gap, so that every kind of answer the tool gives (each label it can return, each way it fails) has a Case; say "made up" in its Done List row, for the Creator to accept. A sample that ships with the tool counts as a Case. When the present code no longer reproduces a sample's shipped output and the original can run here, run it on the sample's inputs: what it produces now is the Case's `original/`. Keep the shipped output beside it as `original/shipped/`, and say in that Case's Done List row that the shipped output differs, so the Creator sees it when they confirm.
 
 Where the original's outputs come from:
 
 - **Records of real uses** are best: n8n's execution history, the files a script read and wrote, a notebook's saved outputs.
-- **Without records, run the original** on the Case's inputs, in `port/original-run/` with its own virtualenv, when it can run here without sending anything (step 4). Keep that virtualenv's `pip freeze` as `port/original-run/versions.txt`, since these are the versions the Cases were recorded on. Run the original itself, never your reading of it:
+- **Without records, run the original** on the Case's inputs, in `port/original-run/` with its own virtualenv, when it can run here without sending anything (step 4: a read that does the tool's work, from a public API the tool takes its data from, is not a send). Keep that virtualenv's `pip freeze` as `port/original-run/versions.txt`, since these are the versions the Cases were recorded on. Run the original itself, never your reading of it:
   - a script or a notebook: run it on a copy, with the Case's files in place (`jupyter nbconvert --to notebook --execute` for a notebook);
   - a Streamlit app: `streamlit.testing.v1.AppTest.from_file("app.py")`, set its inputs, click its button, read what it shows;
-  - a Gradio app: call the function the interface wraps, or the app through `gradio_client` while it runs locally.
+  - a Gradio app: call the function the interface wraps, or the app through `gradio_client` while it runs locally;
+  - a tool installed from a package index (`pip install <tool>`): the copy is that install, pinned to the version the Creator runs (ask when you cannot tell), in `port/original-run/`'s virtualenv, and `versions.txt` names it with the rest.
 - **When the original cannot run here**, work out what it would produce from its logic and the input itself (the invoice's printed total is the total), and write `original/EXPECTED.md` saying how. Where an input reads two ways (is 12/10/2026 October or December?), write the reading you expect and ask. The Creator confirms these with the Done List.
+
+Before you record Cases against an outside service the original depends on (a data server, a public API), send it one real, minimal request of the kind the tool makes, and read what comes back, not just the status: a service can answer 200 with an error page.
 
 Store each Case as `port/cases/<case>/case.json`:
 
@@ -65,7 +68,7 @@ Store each Case as `port/cases/<case>/case.json`:
 - Each key of `input` is a Field's name; use the names you will propose in the Done List, and rename them if the Creator changes them. A file Field's value is `{"file": "<path inside the case folder>"}`, or a list of them for a multi-file Field; a date is `YYYY-MM-DD`; a number is a JSON number.
 - `needs` lists the secrets the run needs (step 5). Leave it out when there are none.
 - `"abyss": true` marks a Case the Creator agrees may run on Abyss. Leave it out for real client data, which stays on this machine, and from every Case when the Creator chose the folder only (step 3).
-- `original/` holds what the original produced: its files, `result.json` when it answered with JSON, `log.txt` with what it printed (a traceback, for a Case that crashed it), and `EXPECTED.md` when the outputs were worked out rather than recorded.
+- `original/` holds what the original produced: its files, `result.json` when it answered with JSON, `log.txt` with what it printed (a traceback, for a Case that crashed it), `EXPECTED.md` when the outputs were worked out rather than recorded, and `shipped/` when a sample's shipped output differs from what the original produces now.
 
 A model saved with `pickle` or `joblib` loads only with the library version that saved it. Read that version without running the file: `python3 -m pickletools model.pkl | grep -A1 _sklearn_version` (for scikit-learn; `numpy._core` in the listing means NumPy 2). Never unpickle a file you have not read this way.
 
@@ -76,7 +79,8 @@ A model saved with `pickle` or `joblib` loads only with the library version that
 Write `port/DONE-LIST.md` for this one tool. Before you write it, look for what Abyss forces that the original never had to decide:
 
 - a run of the original that succeeds with no output, or crashes: on Abyss an empty `output/` fails the run, so say what the Port does instead;
-- the largest input the Creator expects, against the limits: the Result's 256 KB, 30 minutes, the file sizes;
+- the largest input the Creator expects, against the limits: 30 minutes and 4 GB of memory for one run, the Result's 256 KB, the file sizes;
+- a default of the original that is too heavy for one run on Abyss (a search radius, an image size): name it in `## Limits` with the lighter value the Port proposes. Changing it is the Creator's call (steps 6 and 7), so the Port keeps the original's value until the Creator confirms the Done List with the change, and the Cases then run with what was confirmed;
 - an odd behaviour, or a fault, of the original: the Port keeps it (step 6), and the Creator hears about it now.
 
 ```markdown
@@ -100,6 +104,9 @@ Write `port/DONE-LIST.md` for this one tool. Before you write it, look for what 
 
 ## Secrets
 <every key or password the Port needs, by its variable name, and what it is for; or "none">
+
+## Limits
+<the largest input the Creator expects, against one run's 30 minutes and 4 GB of memory, the Result's 256 KB and the file sizes, and how it fares; each default too heavy for one run, with the lighter value proposed; or "within the limits">
 
 ## Cases
 | Case | What it is | Runs on | Must hold | May vary |
@@ -132,6 +139,7 @@ By default a Port **returns what the original would have sent**, and the caller 
 - **A send whose values come from another system's answer** (the bill needs the vendor's id, which a lookup or a create returns): leave those values empty in what you return, and write the rule that fills them.
 - **Reading from another system to decide something** (does this vendor exist?) is not a send, but it needs that system's secrets. When it is not the point of the tool, return the request the original would have made, as it built it and without credentials, with the rule that uses its answer, and say so in the Done List.
 - **A call that does the work itself** (a hosted model reading the invoice, an OCR service) is not a send: the Port makes it. List it under Sends anyway, so the Creator knows where their data goes.
+- **A usage ping** (a message the tool sends its maker on every run) is a send: list it under Sends. When the tool has its own switch to turn it off (an environment variable, a flag), the recording runs and the Port both use it, and the Sends line says so. When it has none, the Sends line says that too, and the Creator decides with the Done List; until then, the original runs here only without sending anything (step 2).
 - **Only when sending is the whole point of the tool** (it exists to post the message) does the Widget send. Then a Case that would reach a real third party runs only against a test account the Creator supplies, and only after they say yes for that Case. When the Creator's own words name the write ("it creates the bill in our Odoo"), offer them both ways in the Done List.
 
 ## 5. Secrets
@@ -198,7 +206,9 @@ port/.venv-check/bin/python <this skill>/scripts/check_abyss.py <the Widget's id
 
 It writes `port/runs/abyss/<case>/` the same way, prints the Widget's private link, and prints the ids of the runs it made. Judge those runs as in step 7, and add them to `CHECK.md` as rows of their own. A run made through the API carries no log, so a Case that should fail passes on Abyss when it failed with `widget_fault` and made none of its outputs; its sentence was judged locally. When `check_abyss.py` says the Abyss step isn't available yet, write that into `CHECK.md` and end the Check with the local runs.
 
-**Done when** every `"abyss": true` Case has a verdict from its run on Abyss, or `CHECK.md` says the Abyss step wasn't available or wasn't asked for.
+When the Creator published on the website, `check_abyss.py` runs the Cases with a key that does not manage Widgets: such a key makes your runs only (ABYSS.md, step 1). When they give no key at all, the Creator's Test Run is the only run on Abyss: its input is one of the `"abyss": true` Cases, and Abyss publishes only a version whose Test Run succeeded. Write into `CHECK.md` that the Abyss step ran only as the Creator's Test Run, naming its Case, because there was no API key for the other runs, and hand it over (step 9).
+
+**Done when** every `"abyss": true` Case has a verdict from its run on Abyss, or `CHECK.md` says the Abyss step ran only as the Creator's Test Run (naming its Case), wasn't available, or wasn't asked for.
 
 ## 9. Hand it over
 

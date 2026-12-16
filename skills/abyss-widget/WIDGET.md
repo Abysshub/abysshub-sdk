@@ -27,7 +27,7 @@ The runtime is **Ubuntu 24.04 with Python 3.12**, in a virtualenv. Python is the
 ### Dependencies
 
 - **Pin everything the Widget's virtualenv holds**, not just what `run.py` imports: `pip freeze > requirements.txt` from the virtualenv the local runs used. The build installs whatever is newest for anything left unpinned.
-- **Every pinned version must have no known critical vulnerability.** The build scans the image and refuses one with a fixable CRITICAL CVE. The Creator's Test Run then fails with *"This Widget's build was refused: …"*, which names each package, its installed version, its CVE ids and the version that fixes it. Check the pins before the upload, from any Python 3.9+, in a virtualenv of its own (`work/.venv-audit` for a built Widget):
+- **Every pinned version must have no known critical vulnerability.** The build scans the image and refuses one with a fixable CRITICAL CVE. The Creator's Test Run then fails with *"This Widget's build was refused: …"*, which names each package, its installed version, its CVE ids and the version that fixes it. Check the pins before the upload, from any Python 3.9+, in a virtualenv of its own, `port/.venv-audit` (`work/.venv-audit` for a built Widget):
 
   ```bash
   python3 -m venv port/.venv-audit && port/.venv-audit/bin/pip install -q --upgrade pip pip-audit
@@ -44,7 +44,7 @@ The runtime is **Ubuntu 24.04 with Python 3.12**, in a virtualenv. Python is the
     -r <widget>/requirements.txt
   ```
 
-  It ends with `Would install …` when every pin installs. A pin it refuses (*No matching distribution*) has no wheel for Abyss: the build compiles it from source, and it may need apt packages in `requirements.system`. Move it to a version that has a `cp312` `manylinux` x86_64 wheel, and run the Cases again; or keep it when it is pure Python shipped only as source, after checking that it builds: it installed into the local runs' virtualenv, `port/.venv`.
+  It ends with `Would install …` when every pin installs, and stops at the first pin it refuses (*No matching distribution*). That pin has no wheel for Abyss: the build compiles it from source, and it may need apt packages in `requirements.system`. Move it to a version that has a `cp312` `manylinux` x86_64 wheel, and run the Cases again. Or keep it, when it is pure Python shipped only as source and it built into the local runs' virtualenv, `port/.venv`; then check the other pins by running the command again on a copy of `requirements.txt` in `port/` without that line.
 - **No pin may be yanked.** A version PyPI marks as yanked still installs when pinned exactly, but its maker withdrew it; the command above prints *The candidate selected … is a yanked version* for one. Move it to the nearest version that is not yanked, and run the Cases again. Keep it only for the reason a flagged pin is kept (the Widget needs that exact version), and say so in the hand-over.
 
 ### What the uploader leaves out

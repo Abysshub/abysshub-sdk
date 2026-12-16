@@ -41,7 +41,7 @@ A Case is one recorded use of the original: the inputs it was given, and what it
 Where the original's outputs come from:
 
 - **Records of real uses** are best: n8n's execution history, the files a script read and wrote, a notebook's saved outputs.
-- **Without records, run the original** on the Case's inputs, in `port/original-run/` with its own virtualenv, when it can run here without sending anything (step 4: a read that does the tool's work, from a public API the tool takes its data from, is not a send). Keep that virtualenv's `pip freeze` as `port/original-run/versions.txt`, since these are the versions the Cases were recorded on. Run the original itself, never your reading of it:
+- **Without records, run the original** on the Case's inputs, in `port/original-run/` with its own virtualenv, when it can run here without sending anything (step 4; a read that does the tool's work, such as from a public API the tool takes its data from, is not a send). Keep that virtualenv's `pip freeze` as `port/original-run/versions.txt`, since these are the versions the Cases were recorded on. Run the original itself, never your reading of it:
   - a script or a notebook: run it on a copy, with the Case's files in place (`jupyter nbconvert --to notebook --execute` for a notebook);
   - a Streamlit app: `streamlit.testing.v1.AppTest.from_file("app.py")`, set its inputs, click its button, read what it shows;
   - a Gradio app: call the function the interface wraps, or the app through `gradio_client` while it runs locally;

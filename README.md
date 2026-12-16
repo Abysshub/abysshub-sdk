@@ -26,6 +26,7 @@ npx skills add Abysshub/abysshub-sdk --skill abyss-widget -a claude-code
 - `-a` names your agent: `claude-code`, `codex`, `cursor`, or several. Without `-a`, the CLI asks, or with `-y` installs for every agent it knows.
 - `-g` installs it for all your projects instead of this one.
 - `--list` shows the skill without installing it.
+- On a Node older than 22.20, the command fails with a `SyntaxError`: copy the folder yourself instead, as below.
 
 Or copy the folder yourself: `skills/abyss-widget/` into `.claude/skills/` for Claude Code, or `.agents/skills/` for Codex and Cursor.
 

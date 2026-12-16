@@ -18,6 +18,7 @@ port/               everything else, never uploaded
   .env              ABYSS_API_KEY, for the Abyss step only
   .venv/            the Widget's Python, for the local runs
   .venv-check/      the abysshub library and its command, for the Abyss step
+  .venv-audit/      pip-audit and a recent pip, for checking the pins (WIDGET.md, "Dependencies")
 ```
 
 `<widget>/` and `port/` sit side by side, so a Case's files, which may be a client's real data, never enter the upload; only the one the Creator picks as the Test Run's input is copied in (ABYSS.md, step 2). When the project is under version control, add `port/` and `.env` to its `.gitignore`. `<this skill>` in the commands below is the folder holding SKILL.md.

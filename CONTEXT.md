@@ -17,5 +17,5 @@ What one Port must do, written by the agent for that tool and confirmed by the C
 _Avoid_: spec, acceptance criteria, contract
 
 **Check**:
-Running a Port on its Cases and judging each against its Done List as passed, failed, or not run (a secret it needs is missing). It runs on the Creator's machine while the agent works, then once on Abyss through the Widget's private link before the Port is done. It claims that the Port works and makes sense on these Cases, never that it equals the original.
+Running a Port on its Cases and judging each against its Done List as passed, failed, or not run (a secret it needs is missing, or a service it calls did not answer). It runs on the Creator's machine while the agent works, then once on Abyss through the Widget's private link before the Port is done. It claims that the Port works and makes sense on these Cases, never that it equals the original.
 _Avoid_: proof (it promises more than a Check gives), parity, verification, Test Run (the platform's run of a Candidate)

@@ -182,7 +182,9 @@ python3 <this skill>/scripts/run_local.py <widget> port/cases/*
 
 - **passed**: the run ended without a fault (for the Case that should fail, it failed with a clear reason), every output the Done List expects came out, and the content answers the same question the original's output did. The same invoice gives the same totals and vendor; the wording may differ.
 - **failed**: any of those is not true. Say which, in one line.
-- **not run**: a secret it needs is missing, or the Creator kept it from running (a real send without a test account).
+- **not run**: a secret it needs is missing, an outside service it needs (a data server, a public API) did not answer here, or the Creator kept it from running (a real send without a test account). For the service, its line in `CHECK.md` reads "not run: `<service>` did not answer here".
+
+Before you call a Case's service silent, send it again the one real, minimal request step 2 asks for, at the time of the run. When it gets no answer or an error page, the Case is not run; when the service answered, a failed run is the Port's, and the Case is passed or failed as above.
 
 Judge each Case's line, never the script's exit code: it exits 1 whenever any run failed, the Case meant to fail included. For a document, compare its extracted text with the original's; open an image and look. Their bytes differ by timestamps and ids.
 
@@ -190,7 +192,7 @@ A behaviour worth checking that no Case covers (a row with a bad value, an empty
 
 When the only fix for a failure would change the original's logic, not just how it runs on Abyss, it is the Creator's call: show them the failing run, and fix it only once they agree.
 
-Write the verdicts into `port/CHECK.md`: one row per Case, with where it ran, the verdict and one line of why. Fix the Widget and run again until every Case that can run has passed. Then show the Creator the failures you fixed along the way, if any, and two or three passes with their outputs beside the original's, and ask whether they agree.
+Write the verdicts into `port/CHECK.md`: one row per Case, with where it ran, the verdict and one line of why. Fix the Widget and run again until every Case that can run has passed. Then show the Creator the failures you fixed along the way, if any, each Case not run because its service did not answer, and two or three passes with their outputs beside the original's, and ask whether they agree.
 
 **Done when** every Case is passed or not run (with its reason), and the Creator has read the failures and the sample of passes and agreed.
 
@@ -216,7 +218,7 @@ When the Creator published on the website, `check_abyss.py` runs the Cases with 
 Tell the Creator, in this order:
 
 1. What the Widget does, in one sentence, and its Fields.
-2. The Check: how many Cases passed, failed or were not run, here and on Abyss, with `CHECK.md`'s path. Word the claim as **"it works and makes sense on these Cases"**, never as "identical to", "equivalent to" or "proven".
+2. The Check: how many Cases passed, failed or were not run, here and on Abyss, with `CHECK.md`'s path. A Case whose service did not answer counts as not run: say the Port is not checked on it until it runs once the service answers. Word the claim as **"it works and makes sense on these Cases"**, never as "identical to", "equivalent to" or "proven".
 3. How others reach it. Only the Creator can open a private Widget by its page, so they share its private link (`abysshub publish` and `check_abyss.py` print it), which anyone holding it may open and run, or they make it public.
 4. The ids of the runs made on Abyss. The API cannot delete a run, so they stay in the Creator's account; that is why only Cases they agreed to sent anything there.
 5. What is left to them: who runs it now (where a person ran the original by hand, that person fills the Widget's form; a program calls it through the API, and the Widget page's **API** panel shows the code), what fired the original (the trigger, the schedule) and now calls the Widget, every send the Port handed back instead of making, every pin you changed, and what the Done List kept as the original does it, as candidates for a next version. A next version is made in the same folder and published again the same way (ABYSS.md, step 6).

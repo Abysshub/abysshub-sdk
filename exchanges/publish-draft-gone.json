@@ -1,0 +1,100 @@
+{
+  "description": "abysshub publish on a folder whose Publish File names a Draft that Abyss has since deleted. Opening its version answers not_found, and it stops with not_found, naming the Draft and the way out, before any upload, leaving the widget block as it was.",
+  "call": {
+    "command": [
+      "publish"
+    ],
+    "files": {
+      "abyss.json": {
+        "title": "Word Counter",
+        "tags": [
+          "text"
+        ],
+        "description": "Counts the words in a text.",
+        "thumbnail": "cover.png",
+        "widget": {
+          "id": "widget_1662",
+          "candidate": 1
+        }
+      },
+      "test_inputs.json": {
+        "text": "one two three"
+      },
+      "interface.json": [
+        {
+          "type": "text-field",
+          "name": "text",
+          "label": "Text",
+          "isRequired": true
+        }
+      ],
+      "run.py": "import os\nprint(len(os.environ['text'].split()))\n",
+      "requirements.txt": "",
+      "cover.png": "PNG a cover"
+    }
+  },
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/v1/key",
+        "headers": {
+          "Authorization": "Bearer {key}"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Request-Id": "req_K1e2Y3m4A5n6A7g8E9a0G1n2"
+        },
+        "body": {
+          "name": "publish from my laptop",
+          "key": "abyss_sk_…7c2e",
+          "user": {
+            "id": 412,
+            "name": "ada"
+          },
+          "spend_cap": 10,
+          "spent_this_month": 0,
+          "manage_widgets": true,
+          "created_at": "2026-11-20T08:00:00Z"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/v1/widgets/widget_1662/versions",
+        "headers": {
+          "Authorization": "Bearer {key}"
+        },
+        "body": {
+          "base_version": 1
+        }
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "Request-Id": "req_G1o2N3e4W5i6D7g8E9t0G1n2"
+        },
+        "body": {
+          "error": {
+            "code": "not_found",
+            "message": "There is nothing at this address that this API Key can see.",
+            "doc_url": "https://abysshub.com/docs#not_found"
+          },
+          "request_id": "req_G1o2N3e4W5i6D7g8E9t0G1n2"
+        }
+      }
+    }
+  ],
+  "outcome": {
+    "exit": 1,
+    "printed": [
+      "not_found",
+      "widget_1662",
+      "req_G1o2N3e4W5i6D7g8E9t0G1n2"
+    ],
+    "written": {}
+  }
+}

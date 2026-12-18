@@ -9,10 +9,11 @@ import hashlib
 import json
 import os
 import sys
+from contextlib import contextmanager
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
 from ._client import Abyss, _expect, _has_ended, _is_key, _is_upload, _is_widget
 from ._env import parse_env
@@ -267,6 +268,7 @@ def publish(
     listing: dict[str, Any] | None = None
     changes = _listing_fields(publish_file)
     send_thumbnail = bool(publish_file.get("thumbnail"))
+    taken_up = None
     if "version" in block:
         listing, changes, send_thumbnail = _compare(abyss, folder, block, publish_file, force)
         base_version = listing["live_version"]
@@ -283,15 +285,18 @@ def publish(
         base_version = None
     else:
         print(f"Publishing the Draft {widget}.")
+        taken_up = widget
         base_version = block.get("candidate")
     widget_url = abyss._widget_url(widget)
 
     base = json.dumps({"base_version": base_version}).encode()
-    opened = _expect(
-        abyss._send(abyss._start(None), "POST", f"{widget_url}/versions", JSON, base),
-        _is_project_version,
-        "The version answered without its number, form and Junk list.",
-    )
+    # A Draft taken up again is first asked for here: a Draft Abyss deleted is refused before anything is sent.
+    with _gone_if_not_found(taken_up):
+        opened = _expect(
+            abyss._send(abyss._start(None), "POST", f"{widget_url}/versions", JSON, base),
+            _is_project_version,
+            "The version answered without its number, form and Junk list.",
+        )
     # The Test Run's input files go up as its input, never as project content.
     kept_back = [publish_file.get("thumbnail"), *_test_input_files(widget_folder.test_input, interface)]
     sent, left_out = _folder_files(folder, opened["junk"], kept_back)
@@ -345,6 +350,28 @@ def publish(
     return str(published["url"])
 
 
+@contextmanager
+def _gone_if_not_found(widget: str | None) -> Iterator[None]:
+    """Turns the api's ``not_found`` for the Widget the ``widget`` block names, at the
+    command's first request for it, into a stop that names the Widget, why it may be gone
+    and the way out. Without a Widget, a ``not_found`` keeps the api's message."""
+    try:
+        yield
+    except AbyssError as error:
+        if widget is None or error.code != "not_found":
+            raise
+        raise AbyssError(
+            "not_found",
+            f"{widget}, the Widget the widget block of {PUBLISH_FILE} names, is not on Abyss for this key: it was "
+            "deleted on Abyss, or this key belongs to another account than the one that published the folder. "
+            f"Nothing was sent. To publish the folder as a new Widget, remove the widget block from {PUBLISH_FILE} "
+            "and publish again: it gets a new link.",
+            status=error.status,
+            doc_url=error.doc_url,
+            request_id=error.request_id,
+        ) from None
+
+
 def _read_listing(abyss: Abyss, widget: str) -> dict[str, Any]:
     """Reads a Widget's Listing Fields with its listing revision and its live version."""
     return abyss._get(
@@ -372,7 +399,8 @@ def _beside(abyss: Abyss, folder: Path, block: dict[str, Any], publish_file: dic
     """Reads the Widget's listing and prints it beside the folder. The Widget moved when
     its listing revision or its live version is not the block's."""
     widget = block["id"]
-    listing = _read_listing(abyss, widget)
+    with _gone_if_not_found(widget):
+        listing = _read_listing(abyss, widget)
     changes = {name: value for name, value in _listing_fields(publish_file).items() if listing.get(name) != value}
     thumbnail = publish_file.get("thumbnail")
     path = folder / thumbnail if isinstance(thumbnail, str) and thumbnail else None
@@ -437,7 +465,8 @@ def status(abyss: Abyss, folder: Path, publish_file: dict[str, Any]) -> None:
     comes from (never a value), and whether it moved since the folder's last publish or pull."""
     block = publish_file["widget"]
     widget = block["id"]
-    print(f"{widget}: {abyss.widgets.get(widget).url}")
+    with _gone_if_not_found(widget):
+        print(f"{widget}: {abyss.widgets.get(widget).url}")
     beside = _beside(abyss, folder, block, publish_file)
     environment = abyss._get(
         abyss._start(None),
@@ -481,7 +510,8 @@ def pull(abyss: Abyss, folder: Path, publish_file: dict[str, Any]) -> None:
             f"The thumbnail {thumbnail!r} names no image file ({', '.join(IMAGES)}) inside the folder. Nothing was pulled.",
         )
     widget = block["id"]
-    listing = _read_listing(abyss, widget)
+    with _gone_if_not_found(widget):
+        listing = _read_listing(abyss, widget)
     if "version" not in block:
         if listing["live_version"] is None:
             raise AbyssError(

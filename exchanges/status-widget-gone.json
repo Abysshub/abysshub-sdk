@@ -1,0 +1,72 @@
+{
+  "description": "abysshub status on a folder published already, whose Widget is gone from Abyss for this key. Reading the Widget answers not_found, and it stops with not_found, naming the Widget and the way out.",
+  "call": {
+    "command": [
+      "status"
+    ],
+    "files": {
+      "abyss.json": {
+        "title": "Word Counter",
+        "tags": [
+          "text"
+        ],
+        "description": "Counts the words in a text.",
+        "thumbnail": "cover.png",
+        "widget": {
+          "id": "widget_1662",
+          "version": 2,
+          "listing_revision": "1b7e09c4d2f5a638",
+          "thumbnail_sha256": "cf3429c853401a5115bc2425bf42bc7ed1cfb436730eadf57d0657fd3f75587e"
+        }
+      },
+      "test_inputs.json": {
+        "text": "one two three"
+      },
+      "interface.json": [
+        {
+          "type": "text-field",
+          "name": "text",
+          "label": "Text",
+          "isRequired": true
+        }
+      ],
+      "run.py": "import os\nprint(len(os.environ['text'].split()))\n",
+      "requirements.txt": "",
+      "cover.png": "PNG a cover"
+    }
+  },
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/v1/widgets/widget_1662",
+        "headers": {
+          "Authorization": "Bearer {key}"
+        }
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "Request-Id": "req_G1o2N3e4W5i6D7g8E9t0G1n2"
+        },
+        "body": {
+          "error": {
+            "code": "not_found",
+            "message": "There is nothing at this address that this API Key can see.",
+            "doc_url": "https://abysshub.com/docs#not_found"
+          },
+          "request_id": "req_G1o2N3e4W5i6D7g8E9t0G1n2"
+        }
+      }
+    }
+  ],
+  "outcome": {
+    "exit": 1,
+    "printed": [
+      "not_found",
+      "widget_1662",
+      "req_G1o2N3e4W5i6D7g8E9t0G1n2"
+    ],
+    "written": {}
+  }
+}

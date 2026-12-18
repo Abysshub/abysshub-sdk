@@ -103,6 +103,7 @@ It exits non-zero, and each line `abysshub: stopped: <code>: <message>` says why
 - **`widget_moved`**: someone changed the Widget on the website since this folder's last publish or pull: its listing, its code, or both. Nothing was sent. Run `abysshub status <widget>` (with the key, as above): it changes nothing and shows the live Widget beside the folder. Show the Creator what moved, and ask:
   - a listing changed on the website: `abysshub pull <widget>` takes it into `abyss.json` and the thumbnail, then publish again;
   - code published from the website: only `abysshub publish --force <widget>` replaces it with the folder's. Use `--force` only when the Creator says the folder wins.
+- **`not_found`** with the Widget's id: the Widget the `widget` block of `abyss.json` names is not on Abyss for this key: it was deleted there, or the key belongs to another account than the one that published the folder. Nothing was sent. Show the Creator the message and ask before you remove the `widget` block: a publish without it makes a new Widget, with a new link. With another account's key, the Creator makes a key on the account that published it instead.
 - `rate_limited`, `server_error` or a dropped connection, after the command's own retries: publish again; it takes up the same Draft.
 - Any other code: its message says what to fix. Fix it and publish again.
 

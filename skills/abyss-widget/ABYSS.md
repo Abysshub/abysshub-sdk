@@ -48,7 +48,7 @@ On the website, a Creator's runs of their own Widget cost nothing, and so does a
 - **The listing**:
   - a **title** of 3 to 96 characters that says what the Widget does (*CSV Cleaner*, *Invoice to bill*);
   - one to five **tags**, the lower-case words a person would search for;
-  - a **description** of one or two sentences: what one run takes and what it hands back (for a Port, the Done List's "What one run does");
+  - a **description** of one or two sentences: what one run takes and what it hands back (for a Port, the Done List's "What one run does"). Abyss shows it as HTML: wrap each paragraph in `<p>…</p>`, since an empty line between two paragraphs shows as none, and write a `<` as `&lt;` and an `&` as `&amp;`. A description written on the website comes back this way from `abysshub pull`;
   - the **price**, 0 unless the Creator names one.
 - **A cover** (the listing calls it the thumbnail): a PNG or JPEG of 1600 × 1000 px and at most 5 MB. It is a picture made for this one Widget, which tells a stranger in one second what the Widget would do for them. It is not the output made small: no crop of the report, no table, no Result set out as a card. Make it as [COVER.md](COVER.md) says, and show it to the Creator before you publish. The Creator may have one of their own instead. It goes at `<widget>/thumbnail.png` for the command, which never uploads it, and in `port/` for the website, which would.
 
@@ -64,7 +64,7 @@ At the root of `<widget>/`, beside `interface.json`:
   {
     "title": "CSV Cleaner",
     "tags": ["csv", "data"],
-    "description": "Removes empty rows and repeated rows from a CSV file.",
+    "description": "<p>Removes empty rows and repeated rows from a CSV file.</p>",
     "visibility": "private",
     "price": 0,
     "free_runs": 0,

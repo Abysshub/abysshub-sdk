@@ -13,6 +13,7 @@ port/               everything else, never uploaded
   DONE-LIST.md      what this Port must do, confirmed by the Creator
   cases/<case>/     case.json, its input files, and original/: what the original produced
   original-run/     a copy of the original, its own virtualenv and versions.txt, when you run it to record Cases
+    scratch/<case>/ record_original.py's copy of the original and the Case's inputs, where it ran
   runs/             what each run of the Port produced: runs/local/<case>/, runs/abyss/<case>/
   CHECK.md          each Case's verdict
   .env              ABYSS_API_KEY, for the Abyss step only
@@ -43,10 +44,14 @@ Where the original's outputs come from:
 
 - **Records of real uses** are best: n8n's execution history, the files a script read and wrote, a notebook's saved outputs.
 - **Without records, run the original** on the Case's inputs, in `port/original-run/` with its own virtualenv, when it can run here without sending anything (step 4; a read that does the tool's work, such as from a public API the tool takes its data from, is not a send). Keep that virtualenv's `pip freeze` as `port/original-run/versions.txt`, since these are the versions the Cases were recorded on. Run the original itself, never your reading of it:
-  - a script or a notebook: run it on a copy, with the Case's files in place (`jupyter nbconvert --to notebook --execute` for a notebook);
+  - a script, a notebook or an installed tool: run it through `record_original.py`, never by hand. It copies the Case's input files (and the original's folder, with `--original`) into `port/original-run/scratch/<case>/`, runs your command there with `port/original-run/.venv` first on its `PATH` (`--venv` names another), and writes what it printed to `original/log.txt` and each file it made to `original/`. It changes nothing else, and stops without writing when `original/` already holds one of those files. A command that fails is recorded too, with its exit status. Give each input as `case.json` places it:
+    - a script: `python3 <this skill>/scripts/record_original.py port/cases/<case> --original <the original> -- python clean.py files/orders.csv`
+    - a notebook: `python3 <this skill>/scripts/record_original.py port/cases/<case> --original <the original> -- jupyter nbconvert --to notebook --execute analysis.ipynb`
+    - a tool installed from a package index (`pip install <tool>`), pinned to the version the Creator runs (ask when you cannot tell) in `port/original-run/`'s virtualenv, where `versions.txt` names it with the rest: `python3 <this skill>/scripts/record_original.py port/cases/<case> -- <tool> files/report.pdf --out summary.json`
   - a Streamlit app: `streamlit.testing.v1.AppTest.from_file("app.py")`, set its inputs, click its button, read what it shows;
-  - a Gradio app: call the function the interface wraps, or the app through `gradio_client` while it runs locally;
-  - a tool installed from a package index (`pip install <tool>`): the copy is that install, pinned to the version the Creator runs (ask when you cannot tell), in `port/original-run/`'s virtualenv, and `versions.txt` names it with the rest.
+  - a Gradio app: call the function the interface wraps, or the app through `gradio_client` while it runs locally.
+
+  Streamlit and Gradio apps keep that way of their own, not `record_original.py`: write what they showed or returned to the Case's `original/` yourself.
 - **When the original cannot run here**, work out what it would produce from its logic and the input itself (the invoice's printed total is the total), and write `original/EXPECTED.md` saying how. Where an input reads two ways (is 12/10/2026 October or December?), write the reading you expect and ask. The Creator confirms these with the Done List.
 
 Before you record Cases against an outside service the original depends on (a data server, a public API), send it one real, minimal request of the kind the tool makes, and read what comes back, not just the status: a service can answer 200 with an error page.

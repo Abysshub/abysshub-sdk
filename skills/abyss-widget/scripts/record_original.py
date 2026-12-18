@@ -113,6 +113,8 @@ def record(case: Path, command: list[str], original: Path | None, venv: Path | N
     port = case.parent.parent
     venv = (venv or port / "original-run" / ".venv").resolve()
     path_dir = bin_dir(venv)
+    if original and not original.is_dir():
+        raise Stop(f"{original} is not a folder: --original names the original's folder")
     recorded = case / "original"
     if taken(recorded, "log.txt"):
         raise Stop(f"{recorded / 'log.txt'} is already there; nothing was run or written")

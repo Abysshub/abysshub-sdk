@@ -56,4 +56,5 @@ A later change to the same Widget is made in the same folder, and published agai
 - **ABYSS.md**: how a Widget goes on Abyss privately: `abysshub publish` with the Publish File and the Test Inputs when the Creator's key manages Widgets, the website's steps when it does not, and the API key you use.
 - **COVER.md**: how to make the Widget's cover (the listing's thumbnail): a picture made for this one Widget, in five moves, and the checks it passes before the Creator sees it.
 - **scripts/run_local.py**: runs a Widget on this machine the way Abyss runs it (standard library only).
+- **scripts/record_original.py**: records the original's run on one Case, in a scratch copy, into the Case's `original/` (standard library only).
 - **scripts/check_abyss.py**: runs Cases on Abyss through the API, and prints the Widget's private link (needs `pip install abysshub`).

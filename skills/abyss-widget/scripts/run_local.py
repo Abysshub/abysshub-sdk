@@ -398,11 +398,12 @@ def run_case(widget: Path, case: Path, out_root: Path, python: str, timeout: int
         if output.exists():
             shutil.copytree(output, out / "output")
 
-        stated = reason_file.read_text(encoding="utf-8").strip() if reason_file.is_file() else ""
+        reason = reason_file.read_text(encoding="utf-8") if reason_file.is_file() else ""
+        stated = stated_reason(reason, read_dotenv(widget / ".env"))
         if code == 124:
             report["error"] = {"code": "budget_exceeded", "message": f"run.py was still running at {timeout} s"}
         elif code != 0 and stated:
-            report["error"] = {"code": "widget_fault", "message": stated_reason(stated, read_dotenv(widget / ".env"))}
+            report["error"] = {"code": "widget_fault", "message": stated}
         elif code != 0:
             report["error"] = {"code": "widget_fault", "message": f"run.py exited with {code}; see log.txt"}
         elif not files:

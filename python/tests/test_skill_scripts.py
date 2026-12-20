@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import json
-import os
 import subprocess
 import sys
 from pathlib import Path
@@ -79,13 +78,13 @@ def test_run_local_gives_the_text_a_widget_passes_to_sys_exit_as_the_failed_runs
         (cases / how / "case.json").write_text(json.dumps({"input": {"how": how}}))
 
     done = subprocess.run(
-        [sys.executable, str(SCRIPTS / "run_local.py"), str(widget), *(str(cases / c) for c in sorted(os.listdir(cases))),
+        [sys.executable, str(SCRIPTS / "run_local.py"), str(widget), *(str(c) for c in sorted(cases.iterdir())),
          "--python", sys.executable],
         capture_output=True, text=True,
     )
     assert done.returncode == 1, done.stdout + done.stderr
     runs = tmp_path / "port" / "runs" / "local"
-    errors = {case: json.loads((runs / case / "run.json").read_text())["error"] for case in os.listdir(cases)}
+    errors = {run.name: json.loads((run / "run.json").read_text())["error"] for run in runs.iterdir()}
     assert errors["stated"] == {
         "code": "widget_fault", "message": "The CSV has no total_amount column; key [hidden], pin abc1234.",
     }

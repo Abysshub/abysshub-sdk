@@ -118,7 +118,7 @@ Write `port/DONE-LIST.md` for this one tool. Before you write it, look for what 
 | Case | What it is | Runs on | Must hold | May vary |
 |---|---|---|---|---|
 | <name> | <an ordinary invoice, EUR, two lines> | local (Abyss if the Creator agrees) | <vendor, number, date and total match the invoice; output/bill.json is valid JSON> | <wording, key order, the model's phrasing> |
-| <name> | <a PDF that is not an invoice> | local (Abyss if the Creator agrees) | <the run fails and makes no bill; locally, its log says why in one sentence> | <the sentence> |
+| <name> | <a PDF that is not an invoice> | local (Abyss if the Creator agrees) | <the run fails with `widget_fault`, makes no bill, and its message says why in one sentence> | <the sentence> |
 ```
 
 - **Must hold** is what makes the output correct for this tool: totals, the fields that must be there, the files and their types, a row count. **May vary** is what can differ without being wrong: wording, order, formatting, an AI model's phrasing, timestamps. These are judgments about this tool; there is no rule that fits every tool, and exact matching is never one of them.
@@ -185,7 +185,7 @@ python3 <this skill>/scripts/run_local.py <widget> port/cases/*
 
 `run_local.py` runs each Case the way Abyss would and writes `port/runs/local/<case>/`: `run.json` (status, error, Result, files), `log.txt` and `output/`. Then judge every Case against the Done List, reading its outputs next to `original/`:
 
-- **passed**: the run ended without a fault (for the Case that should fail, it failed with a clear reason), every output the Done List expects came out, and the content answers the same question the original's output did. The same invoice gives the same totals and vendor; the wording may differ.
+- **passed**: the run ended without a fault, every output the Done List expects came out, and the content answers the same question the original's output did. The same invoice gives the same totals and vendor; the wording may differ. A Case that should fail passes when its run failed with `widget_fault`, made none of its outputs, and its `run.json` error's message is a plain sentence that says what is wrong: the text `run.py` passed to `sys.exit` (WIDGET.md, "How a run ends"). *run.py exited with 1; see log.txt* is no such sentence.
 - **failed**: any of those is not true. Say which, in one line.
 - **not run**: a secret it needs is missing, an outside service it needs (a data server, a public API) did not answer here, or the Creator kept it from running (a real send without a test account). For the service, its line in `CHECK.md` reads "not run: `<service>` did not answer here".
 
@@ -212,7 +212,7 @@ python3 -m venv port/.venv-check && port/.venv-check/bin/pip install abysshub
 port/.venv-check/bin/python <this skill>/scripts/check_abyss.py <the Widget's id or address> port/cases/*
 ```
 
-It writes `port/runs/abyss/<case>/` the same way, prints the Widget's private link, and prints the ids of the runs it made. Judge those runs as in step 7, and add them to `CHECK.md` as rows of their own. A run made through the API carries no log, so a Case that should fail passes on Abyss when it failed with `widget_fault` and made none of its outputs; its sentence was judged locally. When `check_abyss.py` says the Abyss step isn't available yet, write that into `CHECK.md` and end the Check with the local runs.
+It writes `port/runs/abyss/<case>/` the same way, prints the Widget's private link, and prints the ids of the runs it made. Judge those runs as in step 7, and add them to `CHECK.md` as rows of their own. A Case that should fail is judged on Abyss the same way, by its run's `error.message`. When `check_abyss.py` says the Abyss step isn't available yet, write that into `CHECK.md` and end the Check with the local runs.
 
 When the Creator published on the website, `check_abyss.py` runs the Cases with a key that does not manage Widgets: such a key makes your runs only (ABYSS.md, step 1). When they give no key at all, the Creator's Test Run is the only run on Abyss: its input is one of the `"abyss": true` Cases, and Abyss publishes only a version whose Test Run succeeded. Write into `CHECK.md` that the Abyss step ran only as the Creator's Test Run, naming its Case, because there was no API key for the other runs, and hand it over (step 9).
 

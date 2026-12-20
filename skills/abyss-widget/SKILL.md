@@ -42,7 +42,7 @@ A Widget is one run: inputs in, work done, a Result and files out. When the tool
    python3 <this skill>/scripts/run_local.py <widget> work/cases/*
    ```
 
-   Each run's `run.json`, `log.txt` and `output/` land in `work/runs/local/<sample>/`. Read them: a run that should succeed succeeded, its Result and files are what step 1 said, and the bad input failed with a clear sentence in its log. Fix and run again until that holds.
+   Each run's `run.json`, `log.txt` and `output/` land in `work/runs/local/<sample>/`. Read them: a run that should succeed succeeded, its Result and files are what step 1 said, and the bad input failed with `widget_fault` and a clear sentence as its `run.json` error's message. Fix and run again until that holds.
 4. **Put it on Abyss** by ABYSS.md, when the Creator chose that in step 1: with `abysshub publish` when their key manages Widgets, on the website when it does not. When they chose the folder only, end here, as ABYSS.md's opening says.
 
 **Done when** the samples pass here, and the Widget is published: you end with the link `abysshub publish` printed, or the address the Creator gave you from the website. Or they chose the folder only, or ABYSS.md's first step says Abyss can't be reached right now, and you have handed over the folder, the samples' local results and ABYSS.md's upload steps.

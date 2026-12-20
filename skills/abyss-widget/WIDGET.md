@@ -172,11 +172,17 @@ A run may call the internet, such as a hosted model's API.
 | `run.py` | The run |
 |---|---|
 | exits 0 and wrote into `output/` | **succeeded** |
-| exits non-zero (an uncaught exception, `sys.exit(1)`) | **failed** with `widget_fault` |
+| ends by `sys.exit("…")` with text | **failed** with `widget_fault`, and the text is the run's message |
+| exits non-zero any other way (an uncaught exception, `sys.exit(1)`) | **failed** with `widget_fault` |
 | exits 0 but `output/` is empty, or an output is over a limit | **failed** with `widget_fault` |
 | is still running at 30 minutes | **failed** with `budget_exceeded` |
 
-When the input is wrong (a PDF that is not an invoice, a CSV missing a column), print one plain sentence saying what is wrong and exit non-zero. A person who ran it on the website reads that sentence in the run's log. A program calling through the API gets only the failed run: `widget_fault` and *"Error encountered while executing run.py"*, never your sentence. After three failed runs in a row, a public Widget is not listed until its Creator's next succeeded run, so a bad input fails cleanly and a good input never fails.
+When the input is wrong (a PDF that is not an invoice, a CSV missing a column), end with `sys.exit("one plain sentence")` saying what is wrong (`raise SystemExit("…")` is the same). That sentence is the run's reason, and who reads what differs:
+
+- **The reason** reaches everyone who ran the Widget: a person on the website's run page, and a program through the API as the failed run's `error.message`, with `error.code` still `widget_fault`. Abyss trims it and keeps at most 1,000 characters, and each of the Widget's Creator Environment values of 8 characters or more found in it reads `[hidden]`. Still, never put a secret in it.
+- **The log** is read only by the Widget's Creator, on the website. Through the API, only a Test Run carries logs.
+- **The generic words** (*"Error encountered while executing run.py"*) stay for every other ending: an uncaught exception, `sys.exit(1)`, `sys.exit("")`, a run stopped at 30 minutes or killed. A sentence printed before `sys.exit(1)` goes only to the log.
+- **The listing:** after three failed runs in a row, a public Widget is not listed until its Creator's next succeeded run. A run that ends by `sys.exit` with text neither counts toward those three nor breaks them; a crash counts. So a bad input fails with its sentence, and a good input never fails.
 
 ## A complete `run.py`
 

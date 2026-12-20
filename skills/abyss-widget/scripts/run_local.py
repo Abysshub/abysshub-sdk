@@ -11,8 +11,10 @@ secrets the run needs: a Case whose secret is missing from the Widget folder's
 as the uploader would, hands every input over as Abyss does (as strings, each
 exactly as it was sent), adds the secrets in the Widget folder's .env, runs
 `python run.py` in a clean environment, then judges the ending by Abyss's
-rules. It writes run.json, log.txt and output/ to
-<port>/runs/local/<case>/, where <port> is the folder holding cases/.
+rules: a run.py that ends by sys.exit("...") with text fails with that text as
+its message, each .env value of 8 characters or more in it shown as [hidden].
+It writes run.json, log.txt and output/ to <port>/runs/local/<case>/, where
+<port> is the folder holding cases/.
 
 Options:
     --python PATH   the interpreter to run with (default: <port>/.venv, else this one)
@@ -52,6 +54,27 @@ PLATFORM_NAMES = ("BUCKET_NAME", "WIDGET_NAME", "BASE_URL", "INTERFACE_JSON")
 RESERVED_SECRETS = set(PLATFORM_NAMES) | {
     "WIDGET_CALLBACK_IDENTITY", "AWS_BATCH_JOB_ID", "WIDGET_CLAIM_TOKEN", "WIDGET_CLAIM_URL",
 }
+REASON_MAX_CHARS = 1000
+HIDDEN_MIN_CHARS = 8
+# Runs run.py as `python run.py` does, and writes the text it passes to sys.exit to argv[1].
+RUN_PY = """
+import os, runpy, sys
+reason, path = sys.argv[1], os.path.abspath("run.py")
+sys.argv, sys.path[0] = ["run.py"], os.path.dirname(path)
+try:
+    runpy.run_path(path, run_name="__main__")
+except SystemExit as stop:
+    if isinstance(stop.code, str):
+        with open(reason, "w", encoding="utf-8") as f:
+            f.write(stop.code)
+    raise
+except Exception as error:
+    tb = error.__traceback__
+    while tb is not None and tb.tb_frame.f_code.co_filename != path:
+        tb = tb.tb_next
+    sys.excepthook(type(error), error.with_traceback(tb), tb)
+    sys.exit(1)
+"""
 FIELD_TYPES = {
     "text-field", "text-area", "number-field", "radio-group", "checkbox-group", "select", "date-field", "file",
 }
@@ -272,6 +295,15 @@ def read_dotenv(path: Path) -> dict[str, str]:
     return values
 
 
+def stated_reason(text: str, secrets: dict[str, str]) -> str:
+    """The message Abyss gives a run that ended by sys.exit with text."""
+    text = text.strip()
+    for value in sorted(secrets.values(), key=len, reverse=True):
+        if len(value) >= HIDDEN_MIN_CHARS:
+            text = text.replace(value, "[hidden]")
+    return text[:REASON_MAX_CHARS]
+
+
 def interpreter(arg: str | None, port: Path) -> tuple[str, str | None]:
     """The Python to run with, and a note when it is not the one asked for or expected."""
     if arg:
@@ -349,10 +381,11 @@ def run_case(widget: Path, case: Path, out_root: Path, python: str, timeout: int
             report["notes"].append(f"ran on Python {version}; Abyss runs Python {ABYSS_PYTHON}")
         report["python"] = version
 
+        reason_file = Path(tmp) / "reason.txt"
         started = time.monotonic()
         with open(out / "log.txt", "wb") as log:
             try:
-                code = subprocess.run([python, "run.py"], cwd=run_dir, env=env, stdout=log,
+                code = subprocess.run([python, "-c", RUN_PY, str(reason_file)], cwd=run_dir, env=env, stdout=log,
                                       stderr=subprocess.STDOUT, timeout=timeout).returncode
             except subprocess.TimeoutExpired:
                 code = 124
@@ -365,8 +398,12 @@ def run_case(widget: Path, case: Path, out_root: Path, python: str, timeout: int
         if output.exists():
             shutil.copytree(output, out / "output")
 
+        reason = reason_file.read_text(encoding="utf-8") if reason_file.is_file() else ""
+        stated = stated_reason(reason, read_dotenv(widget / ".env"))
         if code == 124:
             report["error"] = {"code": "budget_exceeded", "message": f"run.py was still running at {timeout} s"}
+        elif code != 0 and stated:
+            report["error"] = {"code": "widget_fault", "message": stated}
         elif code != 0:
             report["error"] = {"code": "widget_fault", "message": f"run.py exited with {code}; see log.txt"}
         elif not files:

@@ -6,6 +6,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 SCRIPTS = Path(__file__).resolve().parents[2] / "skills" / "abyss-widget" / "scripts"
 
 
@@ -92,3 +94,81 @@ def test_run_local_gives_the_text_a_widget_passes_to_sys_exit_as_the_failed_runs
     assert errors["plain"] == errors["crash"] == {"code": "widget_fault", "message": "run.py exited with 1; see log.txt"}
     crash_log = (runs / "crash" / "log.txt").read_text()
     assert "ValueError: no total_amount" in crash_log and "runpy" not in crash_log
+
+
+def run_with_uploads(tmp_path: Path, bundled: dict[str, str], fields: list[dict], uploads: dict[str, list[str]]) -> dict:
+    """Run a Widget that reports each file Field's variable and every file in its folder, and return its Result.
+
+    uploads maps a Field's name to its files' names; each file holds "<Field> <its place in the list>".
+    """
+    widget = tmp_path / "widget"
+    for name, text in {
+        **bundled,
+        "requirements.txt": "",
+        "interface.json": json.dumps([{"type": "file", "label": field["name"], **field} for field in fields]),
+        "run.py": (
+            "import json, os, pathlib\n"
+            "fields = [f['name'] for f in json.load(open('interface.json'))]\n"
+            "files = {p.as_posix(): p.read_text() for p in pathlib.Path('.').rglob('*') if p.is_file()}\n"
+            "result = {'variables': {f: os.environ[f] for f in fields}, 'files': files}\n"
+            "json.dump(result, open('output/output.json', 'w'))\n"
+        ),
+    }.items():
+        (widget / name).parent.mkdir(parents=True, exist_ok=True)
+        (widget / name).write_text(text)
+    case = tmp_path / "port" / "cases" / "case"
+    given = {}
+    for field in fields:
+        given[field["name"]] = []
+        for i, name in enumerate(uploads[field["name"]]):
+            src = case / "files" / field["name"] / str(i) / name
+            src.parent.mkdir(parents=True)
+            src.write_text(f"{field['name']} {i}")
+            given[field["name"]].append({"file": src.relative_to(case).as_posix()})
+    # Sent in the opposite order of interface.json, which alone decides who keeps a name.
+    (case / "case.json").write_text(json.dumps({"input": dict(reversed(list(given.items())))}))
+
+    done = subprocess.run(
+        [sys.executable, str(SCRIPTS / "run_local.py"), str(widget), str(case), "--python", sys.executable],
+        capture_output=True, text=True,
+    )
+    assert done.returncode == 0, done.stdout + done.stderr
+    return json.loads((tmp_path / "port" / "runs" / "local" / "case" / "run.json").read_text())["result"]
+
+
+@pytest.mark.parametrize(
+    ("bundled", "upload", "lands"),
+    [
+        ({"report.csv": "bundled"}, "report.csv", "1-report.csv"),
+        ({"report.csv": "bundled", "1-report.csv": "bundled too"}, "report.csv", "2-report.csv"),
+        ({"report/notes.txt": "bundled"}, "report", "1-report"),
+        ({}, ".report.csv", "1-.report.csv"),
+        ({"other.csv": "bundled"}, "report.csv", "report.csv"),
+    ],
+    ids=["bundled file", "bundled number", "bundled folder", "leading dot", "free"],
+)
+def test_run_local_puts_a_number_in_front_of_an_upload_whose_name_is_taken(
+    tmp_path: Path, bundled: dict[str, str], upload: str, lands: str
+) -> None:
+    result = run_with_uploads(tmp_path, bundled, [{"name": "table"}], {"table": [upload]})
+    assert result["variables"] == {"table": lands}
+    assert result["files"][lands] == "table 0"
+    assert {name: result["files"][name] for name in bundled} == bundled
+
+
+def test_run_local_gives_two_fields_uploads_of_one_name_a_file_each(tmp_path: Path) -> None:
+    result = run_with_uploads(tmp_path, {}, [{"name": "old"}, {"name": "new"}],
+                              {"old": ["report.csv"], "new": ["report.csv"]})
+    assert result["variables"] == {"old": "report.csv", "new": "1-report.csv"}
+    assert (result["files"]["report.csv"], result["files"]["1-report.csv"]) == ("old 0", "new 0")
+
+
+def test_run_local_numbers_repeated_and_taken_names_in_a_multi_file_fields_folder(tmp_path: Path) -> None:
+    result = run_with_uploads(
+        tmp_path, {"photos/logo.png": "bundled"}, [{"name": "photos", "multiple": True}],
+        {"photos": ["a.png", "a.png", "b.png", "logo.png", ".c.png"]},
+    )
+    paths = json.loads(result["variables"]["photos"])
+    assert paths == ["photos/1-a.png", "photos/2-a.png", "photos/b.png", "photos/1-logo.png", "photos/1-.c.png"]
+    assert [result["files"][path] for path in paths] == [f"photos {i}" for i in range(5)]
+    assert result["files"]["photos/logo.png"] == "bundled"

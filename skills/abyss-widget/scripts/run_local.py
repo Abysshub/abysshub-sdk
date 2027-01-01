@@ -159,18 +159,22 @@ def sanitize(path: str) -> str:
     return "/".join(segments)[:255]
 
 
-def number_repeats(leaves: list[str]) -> list[str]:
+def landing_names(folder: Path, leaves: list[str]) -> list[str]:
+    """The names one Field's files get in folder: a number goes in front of a repeated or taken one."""
+    def taken(name: str) -> bool:
+        return name.startswith(".") or (folder / name).exists()
+
     counts = {leaf: leaves.count(leaf) for leaf in leaves}
     numbered: dict[str, int] = {}
     out = []
     for leaf in leaves:
-        if counts[leaf] == 1:
+        if counts[leaf] == 1 and not taken(leaf):
             out.append(leaf)
             continue
         while True:
             numbered[leaf] = numbered.get(leaf, 0) + 1
             name = f"{numbered[leaf]}-{leaf}"
-            if name not in counts:
+            if name not in counts and not taken(name):
                 break
         out.append(name)
     return out
@@ -246,11 +250,11 @@ def place_files(field: dict, value, case: Path, run_dir: Path) -> str:
             raise Refused(f"held_input refused: {src.name} is over {limit / 2**20:g} MiB")
         sources.append(src)
     if not many:
-        rel = sanitize(sources[0].name) or "input"
+        rel = landing_names(run_dir, [sanitize(sources[0].name) or "input"])[0]
         shutil.copy2(sources[0], run_dir / rel)
         return rel
     folder = sanitize(field["name"])
-    leaves = number_repeats([Path(sanitize(s.name)).name or "input" for s in sources])
+    leaves = landing_names(run_dir / folder, [Path(sanitize(s.name)).name or "input" for s in sources])
     paths = []
     for src, leaf in zip(sources, leaves):
         (run_dir / folder).mkdir(parents=True, exist_ok=True)
@@ -341,9 +345,11 @@ def run_case(widget: Path, case: Path, out_root: Path, python: str, timeout: int
             report["notes"] += copy_project(widget, run_dir)
             check_input(fields, given)
             variables: dict[str, str] = {}
-            for name, value in given.items():
+            # In interface.json's order: of two uploads with one name, the first Field's keeps it.
+            for name in by_name or given:
                 if name in DROPPED_NAMES:
                     continue
+                value = given.get(name)
                 field = by_name.get(name)
                 if field and field["type"] == "file":
                     if value not in (None, "", []):
